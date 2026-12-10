@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="TV Remote">
+  <title>TV Remote</title>
+  <style>
+    body { margin: 0; padding: 20px 16px; background: #111; color: #eee;
+           font-family: -apple-system, system-ui, sans-serif; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    button { font-size: 20px; padding: 28px 8px; border: 0; border-radius: 16px;
+             background: #2a2a2e; color: #fff; touch-action: manipulation; }
+    button:active { background: #45454a; }
+    label { display: block; margin: 24px 0 8px; color: #aaa; }
+    input[type=range] { width: 100%; }
+    #status { margin-top: 20px; color: #aaa; min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <h1>TV Remote</h1>
+  <div class="grid">
+    <button onclick="send('/open/youtube')">YouTube</button>
+    <button onclick="send('/open/netflix')">Netflix</button>
+    <button onclick="send('/screen/off')">Screen off</button>
+    <button onclick="send('/screen/on')">Screen on</button>
+  </div>
+  <label for="vol">Volume</label>
+  <input id="vol" type="range" min="0" max="100" value="30"
+         onchange="send('/volume/' + this.value)">
+  <p id="status"></p>
+
+  <script>
+    function getToken() {
+      let token = localStorage.getItem("token");
+      if (!token) {
+        token = prompt("Paste your TV remote token");
+        if (token) localStorage.setItem("token", token.trim());
+      }
+      return localStorage.getItem("token") || "";
+    }
+
+    async function send(path) {
+      const status = document.getElementById("status");
+      try {
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { Authorization: "Bearer " + getToken() },
+        });
+        if (res.status === 401) localStorage.removeItem("token");
+        status.textContent = res.ok ? "Done" : "Error " + res.status;
+      } catch (err) {
+        status.textContent = "Can't reach the Mac. Is Tailscale on?";
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,17 +1,26 @@
 import os
 import secrets
 import subprocess
+from pathlib import Path
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse
 
 TOKEN = os.environ["TV_REMOTE_TOKEN"]
+PUBLIC_PATHS = {"/"}
 
-def require_token(authorization: str = Header(default="")):
+def require_token(request: Request, authorization: str = Header(default="")):
+    if request.url.path in PUBLIC_PATHS:
+        return
     if not secrets.compare_digest(authorization, f"Bearer {TOKEN}"):
         raise HTTPException(status_code=401, detail="bad or missing token")
 
     
 app = FastAPI(dependencies=[Depends(require_token)])
+
+@app.get("/")
+def remote_page():
+    return FileResponse(Path(__file__).parent / "remote.html")
 
 SITES = {
     "youtube": "https://www.youtube.com",
