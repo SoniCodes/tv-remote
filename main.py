@@ -1,7 +1,17 @@
+import os
+import secrets
 import subprocess
-from fastapi import FastAPI, HTTPException
 
-app = FastAPI()
+from fastapi import Depends, FastAPI, Header, HTTPException
+
+TOKEN = os.environ["TV_REMOTE_TOKEN"]
+
+def require_token(authorization: str = Header(default="")):
+    if not secrets.compare_digest(authorization, f"Bearer {TOKEN}"):
+        raise HTTPException(status_code=401, detail="bad or missing token")
+
+    
+app = FastAPI(dependencies=[Depends(require_token)])
 
 SITES = {
     "youtube": "https://www.youtube.com",
